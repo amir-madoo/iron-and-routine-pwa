@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Iron &amp; Routine</title>
+  <title>IronRoutine</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
@@ -16,47 +16,77 @@
 </head>
 <body>
   <div id="storage-warning" class="banner banner-danger hidden" role="alert">
-    Browser storage is restricted. Export a JSON backup after your session to keep your data safe.
+    Browser storage is restricted. Export a JSON backup after your session to protect your logs.
   </div>
 
   <header class="app-header">
     <div class="header-left">
-      <h1 class="app-title">Iron &amp; Routine</h1>
+      <h1 class="app-title">IronRoutine</h1>
       <p id="header-subtitle" class="header-sub"></p>
     </div>
-    <div id="timer-pill" class="timer-pill hidden" role="button" tabindex="0" aria-label="Rest timer">
+    <div id="timer-pill" class="timer-pill hidden" role="button" tabindex="0" aria-label="Active timer">
       <span class="timer-dot"></span>
+      <span id="timer-label" class="timer-label"></span>
       <span id="timer-display">00:00</span>
-      <span class="timer-cancel" title="Cancel timer">&times;</span>
+      <span class="timer-cancel" title="Stop timer">&times;</span>
     </div>
   </header>
 
   <main class="app-main">
-    <section id="view-workout" class="view active" aria-label="Workout">
-      <div id="comeback-banner" class="banner banner-amber hidden"></div>
-      <div id="recovery-banner" class="banner banner-info hidden"></div>
+    <!-- TAB 1: TODAY (DATE-DRIVEN MAIN PAGE) -->
+    <section id="view-today" class="view active" aria-label="Today">
+      <nav id="date-strip" class="date-strip" aria-label="3-day retroactive logging window"></nav>
 
-      <article class="card hero-card">
+      <div id="grace-banner" class="banner banner-amber hidden"></div>
+      <div id="adaptive-banner" class="banner banner-info hidden"></div>
+      <div id="block-review-banner" class="banner banner-info hidden"></div>
+      <div id="backup-banner" class="banner banner-subtle hidden"></div>
+
+      <!-- GYM WORKOUT HERO -->
+      <article id="gym-hero-card" class="card hero-card">
         <div class="hero-top">
-          <span class="pill pill-accent" id="next-badge">UP NEXT</span>
+          <div class="pill-row">
+            <span class="pill pill-accent" id="session-badge">GYM</span>
+            <span class="pill pill-amber hidden" id="mode-badge"></span>
+            <span class="pill pill-blue hidden" id="logged-badge">LOGGED</span>
+          </div>
           <label class="switch-wrap">
             <span class="sr-only">Switch workout session</span>
             <select id="session-switcher" class="session-select"></select>
           </label>
         </div>
+
         <h2 id="session-title" class="hero-title"></h2>
         <p id="session-focus" class="hero-sub"></p>
         <p id="session-hint" class="hero-hint"></p>
 
+        <div id="quick-mode-bar" class="quick-mode-bar">
+          <button type="button" id="btn-toggle-short" class="chip-btn">Short on time</button>
+          <button type="button" id="btn-toggle-ramp" class="chip-btn hidden">Weeks 1–2: 2 sets</button>
+          <button type="button" id="btn-toggle-lighter" class="chip-btn">Lighter week</button>
+        </div>
+
         <div class="lookahead-wrap">
-          <div class="lookahead-label">Auto-Calibrated 7-Day Preview (rolls forward if you miss a day)</div>
+          <div class="lookahead-label" id="lookahead-label">7-Day Roadmap</div>
           <div id="lookahead-strip" class="lookahead-strip"></div>
         </div>
       </article>
 
+      <!-- SUNDAY / REST DAY CARD -->
+      <article id="rest-day-card" class="card rest-card hidden">
+        <h3 class="card-title">Rest &amp; Recovery Day</h3>
+        <p id="rest-day-desc" class="muted">Keep Sunday free from lifting. Hit 8,000–10,000 easy steps, hydrate, and protect sleep.</p>
+        <div class="weight-row">
+          <input id="input-rest-steps" type="number" inputmode="numeric" min="0" max="50000" placeholder="Daily steps (e.g. 9000)" />
+          <button id="btn-log-rest" class="btn btn-primary" type="button">Log Rest</button>
+        </div>
+      </article>
+
+      <!-- EXERCISE STACK -->
       <div id="exercise-list" class="stack"></div>
 
-      <article class="card cardio-card">
+      <!-- POST-LIFT CARDIO & STEPS -->
+      <article id="cardio-card" class="card cardio-card">
         <div class="card-head">
           <div>
             <h3 class="card-title">Post-Lift Cardio &amp; Steps</h3>
@@ -70,105 +100,186 @@
           </label>
           <label class="field">
             <span>Daily Steps</span>
-            <input id="input-steps" type="number" inputmode="numeric" min="0" max="50000" placeholder="10000" />
+            <input id="input-steps" type="number" inputmode="numeric" min="0" max="50000" placeholder="9000" />
           </label>
         </div>
       </article>
 
-      <div class="finish-bar">
+      <div id="finish-bar" class="finish-bar">
         <button id="btn-finish-workout" class="btn btn-primary btn-block" type="button">
-          Complete Session &amp; Auto-Calibrate Next
+          Complete Session &amp; Save
         </button>
         <button id="btn-clear-draft" class="btn btn-ghost btn-block" type="button">
           Reset Unsaved Inputs
         </button>
       </div>
-    </section>
 
-    <section id="view-today" class="view" aria-label="Today's Routine">
-      <article class="card">
-        <h2 id="today-date-heading" class="section-title"></h2>
-        <p class="muted">No checklists — just what matters today, updated automatically by calendar date.</p>
+      <!-- AT-HOME MAT ROUTINE (SEPARATE BLOCK BELOW GYM) -->
+      <article id="mat-card" class="card mat-card">
+        <div class="card-head mat-head">
+          <div>
+            <div class="pill-row">
+              <span class="pill pill-blue" id="mat-badge">AT HOME · MAT</span>
+              <span class="pill pill-accent hidden" id="mat-done-badge">DONE</span>
+            </div>
+            <h3 class="card-title mat-title">Core &amp; Posture Mat Routine (12 min)</h3>
+            <p id="mat-subtitle" class="muted">2 rounds × 6 drills · 40s work / 20s switch · Unweighted</p>
+          </div>
+        </div>
+
+        <div id="mat-timer-bar" class="mat-timer-bar hidden">
+          <div class="mat-timer-info">
+            <span id="mat-timer-phase" class="pill pill-accent">WORK</span>
+            <strong id="mat-timer-drill">Supine chin nod</strong>
+            <span id="mat-timer-round" class="muted-inline">R1/2</span>
+          </div>
+          <div class="mat-timer-right">
+            <span id="mat-timer-clock" class="mat-clock">0:40</span>
+            <button type="button" id="btn-mat-timer-stop" class="btn-mini">Stop</button>
+          </div>
+        </div>
+
+        <div id="mat-body">
+          <div id="mat-list" class="mat-list"></div>
+          <div class="mat-actions">
+            <button type="button" id="btn-mat-timer-start" class="btn btn-secondary">Start 12m Timer</button>
+            <button type="button" id="btn-mat-done" class="btn btn-primary">Mark Mat Done</button>
+          </div>
+        </div>
+        <button type="button" id="btn-mat-expand" class="btn-link hidden">Show mat routine anyway</button>
       </article>
 
-      <article class="card">
-        <h3 class="card-title">Due Today &amp; Scheduled Care</h3>
+      <!-- DUE TODAY: GROOMING & DAILY STANDARDS -->
+      <article id="grooming-card" class="card">
+        <div class="card-head">
+          <h3 class="card-title">Due Today — Grooming</h3>
+          <span id="grooming-date-tag" class="muted-inline"></span>
+        </div>
         <div id="today-due-text" class="prose-stack"></div>
-      </article>
 
-      <article class="card">
-        <h3 class="card-title">At-Home Core &amp; Posture (12 min · Floor / Mat)</h3>
-        <div id="today-core-text" class="prose-stack"></div>
-      </article>
-
-      <article class="card">
-        <h3 class="card-title">Daily Grooming Guide (AM &amp; PM)</h3>
-        <div class="prose-stack">
-          <p><strong>Morning:</strong> Wash face with gentle cleanser, moisturize, and apply broad-spectrum SPF 30–50 sunscreen. Brush 2 minutes (spit, don't rinse away fluoride), scrape tongue, and work 2–4 drops of beard oil into the skin under your beard.</p>
-          <p><strong>Post-Workout:</strong> Shower immediately with a mild body wash so sweat doesn't sit on chest, back, or groin. Dry underarms, groin, and toes completely; put on fresh breathable cotton underwear. Keep fragrance clean and subtle (1–2 sprays on pulse points).</p>
-          <p><strong>Night:</strong> Wash away sweat and sunscreen, apply moisturizer, brush 2 minutes, and floss every night. Apply antiperspirant on completely dry skin before bed.</p>
-        </div>
-      </article>
-
-      <article class="card">
-        <h3 class="card-title">Vitality, Recovery &amp; Clean Habits</h3>
-        <div class="prose-stack">
-          <p><strong>Sleep (7–9 hrs):</strong> Non-negotiable for natural testosterone production, muscle recovery, and facial sharpness. Keep a consistent wake time and step away from bright screens 30–45 minutes before bed.</p>
-          <p><strong>Fuel &amp; Hydration:</strong> Aim for steady daily protein (150–180 g) in a sustainable calorie deficit (~0.5–1.0 kg/week), keep healthy dietary fats (eggs, nuts, seeds, olive oil, fish), drink 3–4 L water, and get 15 minutes of morning daylight.</p>
-          <p><strong>Mental &amp; Intimate Discipline:</strong> Wash and dry intimate areas daily, keep nails trimmed weekly, walk 8,000–10,000+ steps every day, and stay clear of mindless scrolling or habits that drain drive and focus.</p>
-        </div>
-      </article>
-
-      <article class="card">
-        <h3 class="card-title">Upcoming Grooming Dates</h3>
-        <div id="upcoming-grooming-text" class="prose-stack"></div>
+        <details class="compact-details">
+          <summary>Daily AM / PM Standards &amp; Upcoming Dates</summary>
+          <div class="prose-stack details-body">
+            <p><strong>Morning:</strong> Gentle face cleanser, moisturizer, broad-spectrum SPF 30–50. Brush 2 min (spit, don't rinse), scrape tongue, 2–4 drops beard oil.</p>
+            <p><strong>Post-Workout:</strong> Shower immediately with mild body wash; dry completely and wear clean breathable underwear.</p>
+            <p><strong>Night:</strong> Cleanse off sweat &amp; SPF, moisturize, brush 2 min, floss, antiperspirant on dry skin, aim for 7–9 hrs sleep.</p>
+            <div id="upcoming-grooming-text" class="upcoming-box"></div>
+          </div>
+        </details>
       </article>
     </section>
 
-    <section id="view-progress" class="view" aria-label="Progress and Backups">
+    <!-- TAB 2: PROGRESS, ROADMAP, PROGRAM EDITOR & BACKUP -->
+    <section id="view-progress" class="view" aria-label="Progress and Setup">
       <div class="stats-grid">
         <div class="stat-box">
-          <span class="stat-label">Total Sessions</span>
+          <span class="stat-label">Total Lifts</span>
           <strong id="stat-total" class="stat-val">0</strong>
         </div>
         <div class="stat-box">
-          <span class="stat-label">Last 7 Days</span>
-          <strong id="stat-week" class="stat-val">0 / 5</strong>
+          <span class="stat-label">This Week</span>
+          <strong id="stat-week" class="stat-val">0 / 6</strong>
         </div>
         <div class="stat-box">
-          <span class="stat-label">Latest Weight</span>
-          <strong id="stat-weight" class="stat-val">119.0 kg</strong>
+          <span class="stat-label">Weight (7d Avg)</span>
+          <strong id="stat-weight" class="stat-val">—</strong>
         </div>
       </div>
 
       <article class="card">
         <h3 class="card-title">Body Weight Trend</h3>
         <div class="weight-row">
-          <input id="input-bodyweight" type="number" inputmode="decimal" step="0.1" min="40" max="250" placeholder="e.g. 118.4" />
+          <input id="input-bodyweight" type="number" inputmode="decimal" step="0.1" min="40" max="250" placeholder="e.g. 118.4 kg" />
           <button id="btn-log-weight" class="btn btn-primary" type="button">Log kg</button>
         </div>
         <div id="weight-chart-wrap" class="chart-wrap"></div>
       </article>
 
       <article class="card">
-        <h3 class="card-title">Preferred Rest Days (For 7-Day Preview)</h3>
-        <p class="muted">Tap your usual rest days so the auto-schedule maps Push/Pull/Legs accurately. Missing a day still auto-rolls.</p>
-        <div id="rest-day-picker" class="day-picker"></div>
+        <h3 class="card-title">365-Day Plan &amp; Schedule Rules</h3>
+        <p id="roadmap-status" class="muted"></p>
+
+        <div class="setting-row">
+          <label for="input-start-date">Plan Start Date</label>
+          <input id="input-start-date" type="date" class="date-input" />
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Missed-Day Mode</div>
+            <div class="setting-sub">Weekday Anchor skips missed day (no doubling); Rolling shifts queue forward.</div>
+          </div>
+          <select id="select-schedule-mode" class="session-select">
+            <option value="weekday">Weekday Anchor</option>
+            <option value="rolling">Rolling Shift</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Busy Week (3-Day A/B)</div>
+            <div class="setting-sub">Spreads Push, Pull &amp; Legs over Mon/Wed/Fri and alternates A/B weeks.</div>
+          </div>
+          <button type="button" id="btn-setting-busy" class="toggle-pill">Off</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Lighter / Deload Week</div>
+            <div class="setting-sub">Drops 1 set/lift, trims ~7.5% load, leaves 4 RIR (preserves earned loads).</div>
+          </div>
+          <button type="button" id="btn-setting-lighter" class="toggle-pill">Off</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Weeks 1–2 Ramp-In Cap</div>
+            <div class="setting-sub">Caps lifts at 2 sets (3–4 RIR) during Days 1–14.</div>
+          </div>
+          <button type="button" id="btn-setting-ramp" class="toggle-pill">Auto</button>
+        </div>
+
+        <div id="return-protocol-row" class="setting-row hidden">
+          <div>
+            <div class="setting-label">Active Return Protocol</div>
+            <div id="return-protocol-desc" class="setting-sub"></div>
+          </div>
+          <button type="button" id="btn-clear-return" class="btn-mini">End Early</button>
+        </div>
       </article>
 
       <article class="card">
         <div class="card-head">
-          <h3 class="card-title">Recent Sessions</h3>
+          <h3 class="card-title">Recent History</h3>
           <button id="btn-undo-last" class="btn-link hidden" type="button">Undo last</button>
         </div>
+        <p class="muted">Sessions within the last 3 days can be edited on Today; older logs are locked read-only.</p>
         <div id="history-list" class="history-list"></div>
       </article>
 
       <article class="card">
-        <h3 class="card-title">Data &amp; Backup (Unbreakable Storage)</h3>
-        <p class="muted">All data lives locally in dual-mirrored storage. Export a JSON copy occasionally so you can restore on any phone.</p>
+        <details id="program-editor-details" class="compact-details editor-details">
+          <summary>Customize Workout Split (Program Editor)</summary>
+          <div class="editor-body">
+            <p class="muted">Swap accessories at 8-week reviews or tailor sets, reps, rest timers, and starting loads.</p>
+            <div class="editor-toolbar">
+              <select id="editor-session-select" class="session-select"></select>
+              <button type="button" id="btn-editor-add" class="btn-mini">+ Add Lift</button>
+            </div>
+            <div id="editor-list" class="editor-list"></div>
+            <div class="editor-footer">
+              <button type="button" id="btn-editor-save" class="btn btn-primary btn-block">Save Program Changes</button>
+              <button type="button" id="btn-editor-reset" class="btn btn-ghost btn-block">Reset to PPL-Ongoing Default</button>
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <article class="card">
+        <h3 class="card-title">Data &amp; Backup Vault</h3>
+        <p id="backup-status-text" class="muted">Dual-mirrored localStorage with v2→v3 auto-migration. Export JSON periodically for safe keeping.</p>
         <div class="backup-actions">
-          <button id="btn-export-json" class="btn btn-secondary" type="button">Export JSON Backup</button>
+          <button id="btn-export-json" class="btn btn-secondary" type="button">Export JSON</button>
           <label class="btn btn-secondary file-btn">
             Import JSON
             <input id="input-import-json" type="file" accept=".json,application/json" hidden />
@@ -181,12 +292,8 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <nav class="bottom-nav" aria-label="Main navigation">
-    <button class="nav-btn active" data-tab="workout" type="button">
+    <button class="nav-btn active" data-tab="today" type="button">
       <span class="nav-icon" aria-hidden="true">&#9874;</span>
-      <span>Workout</span>
-    </button>
-    <button class="nav-btn" data-tab="today" type="button">
-      <span class="nav-icon" aria-hidden="true">&#9728;</span>
       <span>Today</span>
     </button>
     <button class="nav-btn" data-tab="progress" type="button">

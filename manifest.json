@@ -1,7 +1,7 @@
 {
-  "name": "Iron & Routine",
+  "name": "IronRoutine",
   "short_name": "IronRoutine",
-  "description": "Auto-calibrating rolling Push/Pull/Legs tracker and daily text routine.",
+  "description": "Date-driven PPL workout tracker, at-home mat routine, and grooming cadence PWA.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
